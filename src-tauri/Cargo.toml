@@ -47,3 +47,8 @@ tempfile = "3"
 # non deve viaggiare in chiaro sul bus.
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 zbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] }
+
+# Solo per spegnere il pinch-zoom di WebKitGTK (src/no_zoom.rs): è la stessa
+# GTK3 che Tauri usa già sotto, nessuna libreria nuova nel pacchetto.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"

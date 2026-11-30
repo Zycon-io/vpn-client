@@ -7162,6 +7162,7 @@ dependencies = [
  "async-trait",
  "base64 0.22.1",
  "gethostname",
+ "gtk",
  "keyring",
  "rand 0.8.8",
  "reqwest",

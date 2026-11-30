@@ -4,7 +4,10 @@ import { api } from './api/commands'
 import type { SettingsView } from './api/types'
 import App from './App'
 import { applyLanguage, initI18n, resolveLanguage } from './i18n'
+import { lockZoom } from './noZoom'
 import './styles/index.css'
+
+lockZoom()
 
 const DEFAULTS: SettingsView = { server_url: 'https://console.zycon.io', language: 'system', theme: 'system', autostart: false }
 

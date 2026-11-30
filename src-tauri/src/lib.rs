@@ -13,6 +13,8 @@ mod error;
 mod events;
 #[cfg(test)]
 mod it_backend;
+#[cfg(target_os = "linux")]
+mod no_zoom;
 #[cfg(test)]
 mod it_tunnel;
 mod projects;
@@ -65,6 +67,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             Err(e) => core.diag.log(format!("registrazione nel menu non riuscita: {e}")),
         }
     }
+    #[cfg(target_os = "linux")]
+    no_zoom::lock(app)?;
     app.manage(core.clone());
     match tray::create(app.handle(), &core) {
         Ok(()) => TRAY_OK.store(true, Ordering::SeqCst),
