@@ -14,7 +14,8 @@ if [ "$os" = linux ]; then
     deb="$(ls "$dir"/deb/*.deb)"
     dpkg-deb -c "$deb" | tee "$RUNNER_TEMP/deb.txt" | grep -E 'usr/(bin/zycon-vpnd|lib/systemd/system/zycon-vpnd.service|lib/sysusers.d/zycon-vpnd.conf)$'
     [ "$(grep -cE 'usr/(bin/zycon-vpnd|lib/systemd/system/zycon-vpnd.service|lib/sysusers.d/zycon-vpnd.conf)$' "$RUNNER_TEMP/deb.txt")" = 3 ]
-    appimage="$(ls "$dir"/appimage/*.AppImage)"
+    # Percorso assoluto: l'estrazione gira dentro un'altra cartella.
+    appimage="$(realpath "$(ls "$dir"/appimage/*.AppImage)")"
     chmod +x "$appimage"
     out="$RUNNER_TEMP/appimage"; rm -rf "$out"; mkdir -p "$out"
     # L'estrazione non usa FUSE.
