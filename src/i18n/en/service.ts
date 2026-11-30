@@ -1,0 +1,27 @@
+// zycon-vpnd system service: status, installation, update, removal.
+export default {
+  service: {
+    title: 'VPN service',
+    ready: 'Service running, version {{version}}.',
+    missing: 'The Zycon VPN service is not installed or not running on this computer.',
+    outdated: 'The installed service (version {{installed}}) is older than the one shipped with this app (version {{bundled}}).',
+    outdated_unknown: 'The installed service version is not compatible with this app.',
+    no_access: 'Your user cannot use the service yet: installing adds it to the “zycon-vpn” group.',
+    relogin: 'Service ready. Your user was added to the “zycon-vpn” group: reopen the app to use it.',
+    relogin_manual: 'Service ready. Your user was added to the “zycon-vpn” group: log out of the computer and log back in.',
+    error: 'The service answers in an unexpected way.',
+    manual: 'It cannot be installed from here: reinstall Zycon VPN with the package for your system.',
+    admin_hint: 'You will be asked for the password of a computer administrator.',
+    install: 'Install service',
+    update: 'Update service',
+    grant: 'Enable my user',
+    installing: 'Installing…',
+    installing_hint: 'Confirm with the administrator password in the system window.',
+    relaunch: 'Reopen the app',
+    check: 'Check again',
+    uninstall: 'Uninstall service',
+    uninstalling: 'Uninstalling…',
+    uninstall_hint: 'Device keys stay on the computer: reinstalling the service lets you use them again.',
+    open_settings: 'Manage the service',
+  },
+}

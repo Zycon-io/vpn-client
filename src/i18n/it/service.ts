@@ -1,0 +1,27 @@
+// Servizio di sistema zycon-vpnd: stato, installazione, aggiornamento, rimozione.
+export default {
+  service: {
+    title: 'Servizio VPN',
+    ready: 'Servizio attivo, versione {{version}}.',
+    missing: 'Il servizio Zycon VPN non è installato o non è in esecuzione su questo computer.',
+    outdated: 'Il servizio installato (versione {{installed}}) è più vecchio di quello di questa app (versione {{bundled}}).',
+    outdated_unknown: 'Il servizio installato è di una versione non compatibile con questa app.',
+    no_access: 'Il tuo utente non può ancora usare il servizio: l’installazione lo aggiunge al gruppo «zycon-vpn».',
+    relogin: 'Servizio pronto. Il tuo utente è stato aggiunto al gruppo «zycon-vpn»: riapri l’app per usarlo.',
+    relogin_manual: 'Servizio pronto. Il tuo utente è stato aggiunto al gruppo «zycon-vpn»: esci dalla sessione del computer e rientra.',
+    error: 'Il servizio risponde in modo inatteso.',
+    manual: 'Da qui non si può installare: reinstalla Zycon VPN con il pacchetto per il tuo sistema.',
+    admin_hint: 'Ti verrà chiesta la password di un amministratore del computer.',
+    install: 'Installa servizio',
+    update: 'Aggiorna servizio',
+    grant: 'Abilita il mio utente',
+    installing: 'Installazione in corso…',
+    installing_hint: 'Conferma con la password d’amministratore nella finestra del sistema.',
+    relaunch: 'Riapri l’app',
+    check: 'Controlla di nuovo',
+    uninstall: 'Disinstalla servizio',
+    uninstalling: 'Disinstallazione in corso…',
+    uninstall_hint: 'Le chiavi dei dispositivi restano sul computer: reinstallando il servizio torni a usarle.',
+    open_settings: 'Gestisci il servizio',
+  },
+}

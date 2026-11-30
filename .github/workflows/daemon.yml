@@ -1,0 +1,54 @@
+name: zycon-vpnd e shared-proto
+
+on:
+  push:
+    paths: ['daemon/**', 'shared-proto/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/daemon.yml']
+  pull_request:
+    paths: ['daemon/**', 'shared-proto/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/daemon.yml']
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.93.0
+        with:
+          components: clippy
+
+      # Linux: il test del tunnel gira senza root in user/network namespace.
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wireguard-tools iproute2 iputils-ping
+          sudo modprobe wireguard
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      - run: cargo clippy -p shared-proto -p zycon-vpnd --all-targets --locked -- -D warnings
+      # Windows: anche DPAPI + ACL reali (keystore::tests_windows). macOS: parser, protocollo, keystore 0600.
+      - run: cargo test -p shared-proto -p zycon-vpnd --locked
+
+  # Il servizio deve compilare anche per macOS Intel e Windows ARM64.
+  check-cross:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: x86_64-apple-darwin
+          - os: windows-latest
+            target: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.93.0
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo check -p zycon-vpnd --target ${{ matrix.target }} --locked

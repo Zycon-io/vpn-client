@@ -1,0 +1,5 @@
+/target/
+/gen/schemas/
+# Prodotti dalla CI prima di `tauri build` (servizio e DLL WireGuardNT).
+/binaries/
+/resources-windows/

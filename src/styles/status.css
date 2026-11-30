@@ -1,0 +1,13 @@
+.status-bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 20px;
+  background: var(--surface); border-top: 1px solid var(--border);
+}
+.status-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+.phase-connected .status-dot { background: var(--primary); box-shadow: 0 0 0 4px var(--ok-bg); }
+.phase-waiting .status-dot,
+.phase-connecting .status-dot,
+.phase-disconnecting .status-dot { background: var(--warn-text); animation: pulse 1.2s infinite; }
+.phase-service_unavailable .status-dot { background: var(--danger); }
+.status-text { flex: 1; min-width: 200px; }
+.status-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 0.85rem; }
+@keyframes pulse { 50% { opacity: 0.35; } }

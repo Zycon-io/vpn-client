@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "externalBin": ["binaries/zycon-vpnd"],
+    "resources": {
+      "../daemon/packaging/macos/io.zycon.vpnd.plist": "io.zycon.vpnd.plist"
+    }
+  }
+}

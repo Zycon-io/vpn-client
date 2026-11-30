@@ -1,0 +1,17 @@
+{
+  "bundle": {
+    "externalBin": ["binaries/zycon-vpnd"],
+    "linux": {
+      "deb": {
+        "section": "net",
+        "depends": ["systemd"],
+        "files": {
+          "/usr/lib/systemd/system/zycon-vpnd.service": "../daemon/packaging/linux/zycon-vpnd.service",
+          "/usr/lib/sysusers.d/zycon-vpnd.conf": "../daemon/packaging/linux/zycon-vpnd.sysusers"
+        },
+        "postInstallScript": "packaging/linux/postinst.sh",
+        "preRemoveScript": "packaging/linux/prerm.sh"
+      }
+    }
+  }
+}

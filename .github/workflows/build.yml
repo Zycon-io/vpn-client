@@ -1,0 +1,164 @@
+# Un clic («Run workflow») o un tag v* → pacchetti per Windows, macOS e Linux.
+#
+# - Windows: installer NSIS per macchina, che registra il servizio zycon-vpnd e porta WireGuardNT.
+# - macOS: app universale (Intel + Apple Silicon), .app e .dmg; il LaunchDaemon lo installa l'app
+#   («Installa servizio», password d'amministratore). Senza certificato Apple: firma ad-hoc.
+# - Linux: .deb (servizio systemd incluso) e AppImage (servizio installato dall'app con pkexec).
+# Su Linux e macOS lo script d'installazione dell'app gira davvero sul runner (sudo): installa,
+# ripete, verifica daemon.hello e disinstalla.
+#
+# Firme di codice: ancora nessuna (punti d'aggancio: le variabili APPLE_* per macOS e
+# `bundle.windows.signCommand` per Windows).
+# Aggiornamenti: solo con i secret TAURI_SIGNING_PRIVATE_KEY(_PASSWORD) e la variabile RELEASE_REPO
+# (repository dei rilasci, di solito questo). Senza, pacchetti senza aggiornamento automatico.
+name: Build & Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_RELEASE_DEBUG: '0'
+  WIREGUARD_NT_URL: https://download.wireguard.com/wireguard-nt/wireguard-nt-1.1.zip
+  WIREGUARD_NT_SHA256: dceb30a9bc4be48cce0f74160fc88a585a2c2627366e8f846fc6658f9038dace
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            bundles: deb,appimage
+          - name: macos
+            os: macos-latest
+            target: universal-apple-darwin
+            bundles: app,dmg
+          - name: windows
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: nsis
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Librerie di sistema (Linux)
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Rust (stessa versione della macchina di sviluppo)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.93.1
+          targets: ${{ matrix.name == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - run: npm ci
+
+      - name: Test (interfaccia e Rust)
+        shell: bash
+        run: |
+          npm test
+          cargo test --locked -p zycon-vpn -p shared-proto
+
+      - name: Servizio zycon-vpnd
+        shell: bash
+        run: bash .github/scripts/build-daemon.sh "${{ matrix.target }}"
+
+      - name: Installazione vera del servizio (come «Installa servizio» dell'app)
+        if: matrix.name != 'windows'
+        shell: bash
+        run: bash .github/scripts/service-smoke.sh "${{ matrix.name }}" "src-tauri/binaries/zycon-vpnd-${{ matrix.target }}"
+
+      - name: WireGuardNT (Windows)
+        if: matrix.name == 'windows'
+        shell: bash
+        run: bash .github/scripts/fetch-wireguard-nt.sh
+
+      - name: Opzioni di build
+        id: opts
+        shell: bash
+        env:
+          HAS_UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          HAS_APPLE_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY != '' }}
+          # Repository dei rilasci, es. «Zycon-io/vpn-client» (variabile del repository).
+          RELEASE_REPO: ${{ vars.RELEASE_REPO }}
+        run: |
+          args="--target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config src-tauri/release/${{ matrix.name }}.json"
+          owner="${GITHUB_REPOSITORY%%/*}"; repo="${GITHUB_REPOSITORY#*/}"
+          if [ "${{ matrix.name }}" = "macos" ] && [ "$HAS_APPLE_IDENTITY" != "true" ]; then
+            # Senza Developer ID: firma ad-hoc («-»), richiesta su Apple Silicon (v2.tauri.app/distribute/sign/macos).
+            args="$args --config src-tauri/release/macos-adhoc.json"
+          fi
+          if [ "$HAS_UPDATER_KEY" = "true" ] && [ -n "$RELEASE_REPO" ]; then
+            owner="${RELEASE_REPO%%/*}"; repo="${RELEASE_REPO#*/}"
+            # L'app controlla gli aggiornamenti sulle release di RELEASE_REPO.
+            url="https://github.com/$owner/$repo/releases/latest/download/latest.json"
+            printf '{"plugins":{"updater":{"endpoints":["%s"]}}}\n' "$url" > src-tauri/release/updater-endpoint.json
+            args="$args --config src-tauri/release/updater-endpoint.json"
+          else
+            # Senza chiave di firma o senza repository pubblico: pacchetti senza aggiornamento automatico.
+            args="$args --config src-tauri/release/no-updater.json"
+          fi
+          { echo "args=$args"; echo "owner=$owner"; echo "repo=$repo"; } >> "$GITHUB_OUTPUT"
+
+      - name: Build Tauri
+        uses: tauri-apps/tauri-action@v0
+        env:
+          # Per pubblicare su un altro repository serve un token con «contents: write» su quello.
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Punto d'aggancio firma macOS (vuoti finché non c'è l'account Apple):
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          args: ${{ steps.opts.outputs.args }}
+          owner: ${{ steps.opts.outputs.owner }}
+          repo: ${{ steps.opts.outputs.repo }}
+          tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+          releaseName: Zycon VPN ${{ github.ref_name }}
+          releaseDraft: true
+          updaterJsonPreferNsis: true
+
+      - name: Servizio dentro i pacchetti
+        if: matrix.name != 'windows'
+        shell: bash
+        run: |
+          bash .github/scripts/check-bundle.sh "${{ matrix.name }}" "target/${{ matrix.target }}/release/bundle" \
+            "src-tauri/binaries/zycon-vpnd-${{ matrix.target }}"
+
+      - name: Artefatti scaricabili
+        uses: actions/upload-artifact@v4
+        with:
+          name: zycon-vpn-${{ matrix.name }}
+          path: |
+            target/${{ matrix.target }}/release/bundle/deb/*.deb
+            target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
+            target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            target/${{ matrix.target }}/release/bundle/**/*.sig
+          if-no-files-found: error
+          retention-days: 30

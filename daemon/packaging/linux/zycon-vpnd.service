@@ -1,0 +1,30 @@
+[Unit]
+Description=Zycon VPN - servizio privilegiato (chiavi e tunnel WireGuard)
+After=network-online.target systemd-resolved.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/zycon-vpnd run
+Restart=on-failure
+RestartSec=2
+# Gira come root: crea interfacce WireGuard (netlink), rotte, DNS e il socket
+# /run/zycon-vpnd.sock (root:zycon-vpn 0660). Chiavi in /var/lib/zycon-vpnd (0700).
+StateDirectory=zycon-vpnd
+StateDirectoryMode=0700
+UMask=0077
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE
+NoNewPrivileges=yes
+# "yes" e non "strict": con resolvconf il DNS si scrive in /etc/resolv.conf.
+ProtectSystem=yes
+ProtectHome=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

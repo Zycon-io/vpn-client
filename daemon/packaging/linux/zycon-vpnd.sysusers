@@ -1,0 +1,3 @@
+# Installare come /usr/lib/sysusers.d/zycon-vpnd.conf: crea il gruppo i cui membri
+# possono usare il socket di zycon-vpnd.
+g zycon-vpn - -

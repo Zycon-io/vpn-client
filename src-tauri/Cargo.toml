@@ -1,0 +1,49 @@
+[package]
+name = "zycon-vpn"
+version = "2.0.0"
+description = "Zycon VPN — client desktop"
+authors = ["Zycon"]
+license = "LicenseRef-Proprietary"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "zycon_vpn_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+tauri = { version = "2.12", features = ["tray-icon", "image-png"] }
+tauri-plugin-updater = "2.14"
+tauri-plugin-autostart = "2.7"
+tauri-plugin-opener = "2.7"
+tauri-plugin-single-instance = "2.5"
+tauri-plugin-clipboard-manager = "2.5"
+serde.workspace = true
+serde_json.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "http2", "charset", "system-proxy"] }
+keyring = "4.2"
+async-trait = "0.1"
+shared-proto.workspace = true
+thiserror.workspace = true
+sha2 = "0.10"
+base64 = "0.22"
+rand = "0.8"
+url = "2.5"
+gethostname = "1.1"
+zeroize = { version = "1.8", features = ["derive"] }
+
+[dev-dependencies]
+wiremock = "0.6"
+tempfile = "3"
+
+
+# Secret Service con la sessione cifrata (Diffie-Hellman) verso il portachiavi:
+# senza una funzione di crittografia `secret-service` non compila, e il segreto
+# non deve viaggiare in chiaro sul bus.
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+zbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] }

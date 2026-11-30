@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.env
+.DS_Store
+Thumbs.db
+/target/
+src-tauri/release/updater-endpoint.json

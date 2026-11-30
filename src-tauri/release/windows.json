@@ -1,0 +1,14 @@
+{
+  "bundle": {
+    "externalBin": ["binaries/zycon-vpnd"],
+    "resources": {
+      "resources-windows/binaries/wireguard-amd64.dll": "resources-windows/binaries/wireguard-amd64.dll"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "perMachine",
+        "installerHooks": "packaging/windows/hooks.nsh"
+      }
+    }
+  }
+}
