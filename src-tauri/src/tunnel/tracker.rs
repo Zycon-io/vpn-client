@@ -93,6 +93,7 @@ impl Tracker {
             rx_bytes: status.rx_bytes,
             tx_bytes: status.tx_bytes,
             endpoint: status.endpoint,
+            skipped_routes: status.skipped_routes,
             server_connected: inner.server_connected,
             error: inner.service_error.clone(),
         }

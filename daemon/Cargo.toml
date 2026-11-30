@@ -1,6 +1,6 @@
 [package]
 name = "zycon-vpnd"
-version = "0.1.0"
+version = "0.1.1"
 description = "Servizio privilegiato di Zycon VPN: chiavi WireGuard e tunnel"
 edition.workspace = true
 rust-version.workspace = true
@@ -38,6 +38,9 @@ netlink-sys = "0.9"
 windows-service = "0.8"
 windows-sys = { version = "0.60", features = [
   "Win32_Foundation",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_Networking_WinSock",
   "Win32_Security",
   "Win32_Security_Authorization",
   "Win32_Security_Cryptography",

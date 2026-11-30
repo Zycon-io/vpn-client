@@ -18,6 +18,8 @@ pub struct FakeService {
     pub imports: Mutex<HashMap<String, String>>,
     /// Codice d'errore con cui `tunnel.up` fallisce (es. `tunnel_failed`).
     pub fail_up: Mutex<Option<&'static str>>,
+    /// Reti che il servizio dice di non aver instradato (coincidono con la LAN).
+    pub skipped_routes: Mutex<Vec<String>>,
 }
 
 impl FakeService {
@@ -87,6 +89,7 @@ impl VpnService for FakeService {
                 rx_bytes: 0,
                 tx_bytes: 0,
                 endpoint: None,
+                skipped_routes: self.skipped_routes.lock().unwrap().clone(),
             },
         })
     }

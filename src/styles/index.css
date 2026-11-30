@@ -2,6 +2,8 @@
 @import './base.css';
 @import './forms.css';
 @import './layout.css';
+@import './auth.css';
 @import './cards.css';
 @import './status.css';
 @import './dialog.css';
+@import './compact.css';

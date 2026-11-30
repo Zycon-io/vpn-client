@@ -2,8 +2,11 @@
 //! Le operazioni sono bloccanti (netlink, DLL): il chiamante le esegue fuori dal reattore.
 
 mod backend;
+mod dns;
+mod lan;
 #[cfg(target_os = "linux")]
 mod linux_link;
+mod prefix;
 mod routing;
 mod status;
 
@@ -18,6 +21,8 @@ struct Active {
     interface: String,
     connection_id: u64,
     endpoint_routes: Vec<String>,
+    /// Reti del `.conf` non instradate perché coincidono con la rete locale.
+    skipped_routes: Vec<String>,
 }
 
 #[derive(Default)]
@@ -37,9 +42,10 @@ impl Tunnel {
         }
         let interface = platform::interface_name(connection_id)
             .map_err(|m| ErrorBody::new(ErrorCode::BadRequest, m))?;
+        let local = lan::local_subnets();
         let mut api = backend::create(&interface).map_err(failed)?;
-        let endpoint_routes = match backend::configure(&api, &interface, conf, private) {
-            Ok(routes) => routes,
+        let configured = match backend::configure(&api, &interface, conf, private, &local) {
+            Ok(configured) => configured,
             Err(e) => {
                 if let Err(cleanup) = backend::remove(&mut api, &interface, &[]) {
                     log::error!("pulizia di {interface} dopo l'errore: {cleanup}");
@@ -48,7 +54,9 @@ impl Tunnel {
             }
         };
         log::info!("tunnel su {interface} per la connessione {connection_id}");
-        let active = Active { api, interface: interface.clone(), connection_id, endpoint_routes };
+        let skipped_routes = configured.skipped.iter().map(ToString::to_string).collect();
+        let endpoint_routes = configured.endpoint_routes;
+        let active = Active { api, interface: interface.clone(), connection_id, endpoint_routes, skipped_routes };
         self.active = Some(active);
         Ok(interface)
     }
@@ -70,6 +78,8 @@ impl Tunnel {
             return Ok(TunnelStatus::down());
         };
         let host = backend::read(&active.api).map_err(failed)?;
-        Ok(status::from_host(&host, &active.interface, active.connection_id))
+        let mut status = status::from_host(&host, &active.interface, active.connection_id);
+        status.skipped_routes = active.skipped_routes.clone();
+        Ok(status)
     }
 }

@@ -52,6 +52,8 @@ export default {
   key_invalid: 'The device key has an invalid format.',
   key_in_use: 'This key already belongs to another user: regenerate this device’s key (revoke it and set it up again).',
   key_already_in_project: 'This device already has a connection in this project: use that one.',
+  connection_missing: 'This PC’s connection does not show up in the project. Try again in a few seconds.',
+  connection_disabled: 'This PC’s connection is disabled in the panel: ask the administrator to enable it again.',
   revoke_incomplete: 'Revocation not completed on every VPN server. Try again: the operation can be repeated.',
   internal: 'Unexpected error.',
   unknown: 'Unknown error.',

@@ -72,6 +72,9 @@ pub async fn report(app: &AppHandle, core: &AppCore) -> String {
         snap.tx_bytes,
         snap.server_connected,
     ));
+    if !snap.skipped_routes.is_empty() {
+        out.push(format!("Reti non instradate (coincidono con la LAN): {}", snap.skipped_routes.join(", ")));
+    }
     out.push(String::new());
     out.push("Eventi:".to_owned());
     out.extend(core.diag.lines());

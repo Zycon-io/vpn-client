@@ -13,19 +13,27 @@ use crate::netns::{DaemonProc, ServerNs, run, wait_until};
 pub const ACCOUNT: &str = "console.zycon.io#42";
 pub const SERVER_PORT: u16 = 51820;
 
+/// `.conf` come quelli del manager su un tunnel parziale: DNS pubblico che il tunnel non porta
+/// (non va applicato) e, fra gli AllowedIPs, la rete della veth (la «LAN» del client: non va
+/// instradata, altrimenti anche l'endpoint finirebbe nel tunnel).
 pub fn conf(server_pub: &str, port: u16) -> String {
     format!(
-        "[Interface]\nAddress = 10.99.0.2/32\nPrivateKey = {{{{PRIV_KEY_PLACEHOLDER}}}}\nDNS = \n\n\
+        "[Interface]\nAddress = 10.99.0.2/32\nPrivateKey = {{{{PRIV_KEY_PLACEHOLDER}}}}\nDNS = {DNS}\n\n\
          [Peer]\nPublicKey = {server_pub}\nEndpoint = 10.250.0.2:{port}\n\
-         AllowedIPs = 10.99.0.0/24\nPersistentKeepalive = 1\n"
+         AllowedIPs = 10.99.0.0/24, {LAN}\nPersistentKeepalive = 1\n"
     )
 }
 
-/// veth fra i due namespace: 10.250.0.1 (client) ⇄ 10.250.0.2 (server).
+pub const DNS: &str = "8.8.8.8, 8.8.4.4";
+pub const LAN: &str = "10.250.0.0/24";
+
+/// veth fra i due namespace: 10.250.0.1 (client) ⇄ 10.250.0.2 (server). Rotta della LAN con
+/// metrica 600 come quella che NetworkManager dà al Wi-Fi: una rotta del tunnel (metrica 0) per
+/// la stessa rete vincerebbe.
 fn wire(server: &ServerNs) {
     run("ip", &["link", "set", "lo", "up"]);
     run("ip", &["link", "add", "vc", "type", "veth", "peer", "name", "vs", "netns", server.pid()]);
-    run("ip", &["addr", "add", "10.250.0.1/24", "dev", "vc"]);
+    run("ip", &["addr", "add", "10.250.0.1/24", "dev", "vc", "metric", "600"]);
     run("ip", &["link", "set", "vc", "up"]);
     server.run("ip", &["link", "set", "lo", "up"]);
     server.run("ip", &["addr", "add", "10.250.0.2/24", "dev", "vs"]);
@@ -33,17 +41,23 @@ fn wire(server: &ServerNs) {
 }
 
 /// Peer WireGuard del kernel nel namespace del server; restituisce la sua pubblica.
-fn wg_server(server: &ServerNs, dir: &std::path::Path, client_pub: &str) -> String {
-    let key_path = dir.join("server.key");
-    std::fs::write(&key_path, run("wg", &["genkey"]) + "\n").unwrap();
-    std::fs::set_permissions(&key_path, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let public = server.run("sh", &["-c", &format!("wg pubkey < {}", key_path.display())]);
+///
+/// La privata arriva a `wg` su una pipe (`/dev/stdin`), non da un file in `/tmp`: Ubuntu 25.04+
+/// installa il profilo AppArmor `/etc/apparmor.d/wg` (attaccato a `/usr/bin/wg`) che concede solo
+/// `/etc/wireguard/`, e `fopen` del file temporaneo fallisce con «Permission denied». Le pipe non
+/// sono mediate per percorso da AppArmor (pipefs è `SB_NOUSER`).
+fn wg_server(server: &ServerNs, client_pub: &str) -> String {
+    let private = run("wg", &["genkey"]) + "\n";
+    let public = server.run_with_stdin("wg", &["pubkey"], &private);
     server.run("ip", &["link", "add", "wgs", "type", "wireguard"]);
     let port = SERVER_PORT.to_string();
-    server.run("wg", &["set", "wgs", "private-key", key_path.to_str().unwrap(), "listen-port", &port]);
+    let args = ["set", "wgs", "private-key", "/dev/stdin", "listen-port", &port];
+    server.run_with_stdin("wg", &args, &private);
     server.run("wg", &["set", "wgs", "peer", client_pub, "allowed-ips", "10.99.0.2/32"]);
     server.run("ip", &["addr", "add", "10.99.0.1/24", "dev", "wgs"]);
     server.run("ip", &["link", "set", "wgs", "up"]);
+    let configured = server.run("wg", &["show", "wgs", "public-key"]);
+    assert_eq!(configured, public, "la privata letta da wg non è quella generata");
     public
 }
 
@@ -60,7 +74,7 @@ pub fn execute() {
     let ensured = c.identity_ensure(ACCOUNT).unwrap();
     assert!(ensured.created);
     assert!(!c.identity_ensure(ACCOUNT).unwrap().created);
-    let server_pub = wg_server(&server, dir.path(), &ensured.public_key);
+    let server_pub = wg_server(&server, &ensured.public_key);
 
     checks::refusals(&mut c, &server_pub);
     checks::waiting_without_server(&mut c, &server_pub);

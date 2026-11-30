@@ -106,6 +106,8 @@ export interface VpnSnapshot {
   rx_bytes: number
   tx_bytes: number
   endpoint: string | null
+  /** Reti del progetto non instradate perché coincidono con la rete locale. */
+  skipped_routes: string[]
   server_connected: boolean | null
   error: AppError | null
 }

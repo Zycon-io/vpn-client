@@ -8,7 +8,7 @@ const settings = { server_url: 'https://console.zycon.io', language: 'it', theme
 const user = { id: 7, username: 'mario', full_name: 'Mario Rossi', company_name: 'ACME' }
 const session = { user, server_url: settings.server_url, keyring_persistent: true, keyring_problem: null }
 const snapshot = { phase: 'down', active: null, connection_id: null, interface: null, latest_handshake_unix: null,
-  rx_bytes: 0, tx_bytes: 0, endpoint: null, server_connected: null, error: null }
+  rx_bytes: 0, tx_bytes: 0, endpoint: null, skipped_routes: [], server_connected: null, error: null }
 
 describe('App', () => {
   it('primo avvio su questo PC: configurazione del dispositivo', async () => {
@@ -26,8 +26,8 @@ describe('App', () => {
       vpn_server_endpoint: 'vpn', vpn_server_port: 51820, vpn_server_network: null, vpn_server_created: true, connections_count: 2 }])
     onCommand('vpn_state', snapshot)
     render(<App initialSettings={settings} />)
-    expect(await screen.findByRole('link', { name: /Impianto Nord/ })).toBeInTheDocument()
-    expect(screen.getByText('2 connessioni')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Impianto Nord' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Connetti a Impianto Nord' })).toBeEnabled()
     expect(screen.getByRole('region', { name: 'Stato della VPN' })).toHaveTextContent('Disconnesso')
   })
 

@@ -10,6 +10,9 @@ import OAuthButtons from './OAuthButtons'
 import OtpStep from './OtpStep'
 import ServerPicker from './ServerPicker'
 
+/** «Cambia server», «Password dimenticata?» e «Registrati» nascosti per ora: si riaccendono qui. */
+const MOSTRA_SERVER_E_ACCOUNT = false
+
 interface Props {
   serverUrl: string
   onServerChange: (url: string) => Promise<void>
@@ -56,30 +59,34 @@ export default function LoginPage({ serverUrl, onServerChange, onDone, reason, k
   const open = (page: 'password_reset' | 'signup') => void api.openServerPage(page, i18n.language).catch(() => {})
 
   return (
-    <main className="login" aria-labelledby="login-title">
-      <div className="login-card stack">
-        <h1 id="login-title" className="logo">Zycon VPN</h1>
-        {step === 'credentials' ? (
-          <>
-            <p className="subtitle">{t('auth.subtitle')}</p>
-            <ServerPicker serverUrl={serverUrl} onChange={onServerChange} />
-            {error && <LoginError error={error} waitLeft={waitLeft} busy={busy} onRetry={() => void run(api.retryLogin)} />}
-            <CredentialsForm busy={busy} locked={locked} onSubmit={(u, p) => void run(() => api.login(u, p))} />
-            <OAuthButtons disabled={busy || locked} waiting={oauth} onStart={startOauth}
-              onCancel={() => void api.cancelAuth()} />
-            <div className="row links">
-              <button type="button" className="btn btn-link" onClick={() => open('password_reset')}>{t('auth.forgot')}</button>
-              <button type="button" className="btn btn-link" onClick={() => open('signup')}>{t('auth.signup')}</button>
-            </div>
-          </>
-        ) : (
-          <>
-            {error && <LoginError error={error} waitLeft={waitLeft} busy={busy} onRetry={() => void run(api.retryLogin)} />}
-            <OtpStep busy={busy} locked={locked} onSubmit={(c) => void run(() => api.verifyOtp(c))} onBack={back} />
-          </>
-        )}
-        {keyringProblem && <p className="hint">{t('auth.keyring_memory')}</p>}
-      </div>
+    <main className="auth" aria-labelledby="login-title">
+      <section className="auth-panel">
+        <div className="auth-form stack">
+          <h1 id="login-title" className="logo">Zycon VPN</h1>
+          {step === 'credentials' ? (
+            <>
+              <p className="subtitle">{t('auth.subtitle')}</p>
+              {MOSTRA_SERVER_E_ACCOUNT && <ServerPicker serverUrl={serverUrl} onChange={onServerChange} />}
+              {error && <LoginError error={error} waitLeft={waitLeft} busy={busy} onRetry={() => void run(api.retryLogin)} />}
+              <CredentialsForm busy={busy} locked={locked} onSubmit={(u, p) => void run(() => api.login(u, p))} />
+              <OAuthButtons disabled={busy || locked} waiting={oauth} onStart={startOauth}
+                onCancel={() => void api.cancelAuth()} />
+              {MOSTRA_SERVER_E_ACCOUNT && (
+                <div className="row links">
+                  <button type="button" className="btn btn-link" onClick={() => open('password_reset')}>{t('auth.forgot')}</button>
+                  <button type="button" className="btn btn-link" onClick={() => open('signup')}>{t('auth.signup')}</button>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {error && <LoginError error={error} waitLeft={waitLeft} busy={busy} onRetry={() => void run(api.retryLogin)} />}
+              <OtpStep busy={busy} locked={locked} onSubmit={(c) => void run(() => api.verifyOtp(c))} onBack={back} />
+            </>
+          )}
+          {keyringProblem && <p className="hint">{t('auth.keyring_memory')}</p>}
+        </div>
+      </section>
     </main>
   )
 }

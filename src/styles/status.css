@@ -9,5 +9,6 @@
 .phase-disconnecting .status-dot { background: var(--warn-text); animation: pulse 1.2s infinite; }
 .phase-service_unavailable .status-dot { background: var(--danger); }
 .status-text { flex: 1; min-width: 200px; }
+.status-lan { margin-top: 4px; color: var(--warn-text); font-size: 0.9rem; }
 .status-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 0.85rem; }
 @keyframes pulse { 50% { opacity: 0.35; } }

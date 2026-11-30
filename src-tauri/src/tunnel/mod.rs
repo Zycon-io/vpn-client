@@ -43,6 +43,8 @@ pub struct VpnSnapshot {
     pub rx_bytes: u64,
     pub tx_bytes: u64,
     pub endpoint: Option<String>,
+    /// Reti del progetto non instradate perché coincidono con la rete locale.
+    pub skipped_routes: Vec<String>,
     /// Il cloud vede il peer collegato (`None` = endpoint di stato non disponibile).
     pub server_connected: Option<bool>,
     pub error: Option<AppError>,

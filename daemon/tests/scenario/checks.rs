@@ -5,7 +5,7 @@ use std::path::Path;
 
 use shared_proto::{Client, ClientError, ErrorCode, TunnelState};
 
-use super::{ACCOUNT, SERVER_PORT, conf};
+use super::{ACCOUNT, DNS, LAN, SERVER_PORT, conf};
 use crate::netns::{ServerNs, succeeds};
 
 fn code<T: std::fmt::Debug>(r: Result<T, ClientError>) -> ErrorCode {
@@ -17,7 +17,8 @@ fn code<T: std::fmt::Debug>(r: Result<T, ClientError>) -> ErrorCode {
 
 pub fn refusals(c: &mut Client, server_pub: &str) {
     let good = conf(server_pub, SERVER_PORT);
-    let post_up = good.replace("DNS = \n", "PostUp = touch /tmp/zycon-pwned\n");
+    let post_up = good.replace(&format!("DNS = {DNS}\n"), "PostUp = touch /tmp/zycon-pwned\n");
+    assert_ne!(post_up, good);
     assert_eq!(code(c.tunnel_up(ACCOUNT, 12, &post_up)), ErrorCode::ConfRejected);
     let real_key = good.replace("{{PRIV_KEY_PLACEHOLDER}}", "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=");
     assert_eq!(code(c.tunnel_up(ACCOUNT, 12, &real_key)), ErrorCode::ConfHasPrivateKey);
@@ -50,8 +51,12 @@ pub fn connected(c: &mut Client, server: &ServerNs) {
     assert_eq!(st.endpoint.as_deref(), Some("10.250.0.2:51820"));
     assert!(st.latest_handshake_unix.is_some());
     assert!(st.rx_bytes > 0 && st.tx_bytes > 0, "{st:?}");
+    assert_eq!(st.skipped_routes, [LAN], "la rete della LAN va saltata e riportata");
     let route = crate::netns::run("ip", &["route", "show", "dev", "zycon12"]);
     assert!(route.contains("10.99.0.0/24"), "rotte: {route}");
+    assert!(!route.contains(LAN), "rotta della LAN nel tunnel: {route}");
+    let lan = crate::netns::run("ip", &["route", "get", "10.250.0.2"]);
+    assert!(lan.contains("dev vc"), "la LAN non passa più dalla sua interfaccia: {lan}");
     let server_hs = server.run("wg", &["show", "wgs", "latest-handshakes"]);
     assert!(!server_hs.ends_with("\t0"), "il server non ha visto l'handshake: {server_hs}");
     assert!(succeeds("ping", &["-c", "1", "-W", "2", "10.99.0.1"]), "ping nel tunnel fallito");

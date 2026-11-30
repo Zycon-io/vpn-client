@@ -57,11 +57,13 @@ async fn connessioni_con_proprietario() {
 #[tokio::test]
 async fn connette_col_conf_del_server_e_disconnette() {
     let (_server, core, svc) = setup().await;
+    *svc.skipped_routes.lock().unwrap() = vec!["192.168.1.0/24".into()];
     core.connect(3, 1).await.unwrap();
     let (_, id, conf) = svc.tunnel.lock().unwrap().clone().unwrap();
     assert_eq!((id, conf.as_str()), (1, CONF));
     let snap = core.tracker.snapshot();
     assert_eq!(snap.phase, Phase::Waiting);
+    assert_eq!(snap.skipped_routes, ["192.168.1.0/24"]);
     assert_eq!(snap.active.unwrap().project_name, "Impianto");
     assert_eq!(core.settings.get().last_connection.unwrap().connection_id, 1);
     core.disconnect().await.unwrap();

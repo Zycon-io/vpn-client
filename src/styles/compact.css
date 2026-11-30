@@ -1,0 +1,22 @@
+/* Finestra stretta e fissa come Mullvad (320 × 568, `dimensions.ts` di mullvadvpn-app):
+   intestazione su due righe (marchio, poi schede a larghezza piena), margini ridotti. */
+.topbar { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 12px 8px; }
+.topbar .logo.small { font-size: 1.15rem; }
+.topbar nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.topbar nav a { padding: 6px 4px; text-align: center; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Intestazione e barra di stato tengono la loro altezza; scorre solo il contenuto in mezzo
+   (senza min-height: 0 un figlio flex non si restringe sotto il contenuto e scavalca la barra). */
+.topbar, .status-bar { flex-shrink: 0; }
+.content { padding: 12px; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.page { gap: 12px; }
+.page-header h1 { font-size: 1.25rem; }
+.settings-section { padding: 12px; }
+
+.status-bar { padding: 10px 12px; gap: 8px; }
+.status-text { min-width: 0; }
+.status-meta { font-size: 0.8rem; gap: 2px 10px; }
+
+.login { padding: 16px; }
+.login-card { padding: 20px; }
+.dialog { width: calc(100vw - 24px); padding: 16px; }

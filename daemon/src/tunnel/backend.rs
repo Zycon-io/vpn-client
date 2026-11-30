@@ -3,7 +3,7 @@
 //! (boringtun su `utun`), Windows WireGuardNT.
 
 use defguard_wireguard_rs::{
-    InterfaceConfiguration, WGApi, WireguardInterfaceApi, host::Host, key::Key, peer::Peer,
+    InterfaceConfiguration, WGApi, WireguardInterfaceApi, host::Host, key::Key, net::IpAddrMask, peer::Peer,
 };
 
 use crate::conf::WgConf;
@@ -63,9 +63,16 @@ pub fn peers(conf: &WgConf) -> Result<Vec<Peer>, String> {
         .collect()
 }
 
-/// Indirizzi, chiave, peer, rotte (solo gli AllowedIPs) e DNS (solo se presente).
-/// Restituisce gli endpoint con una rotta dedicata, da togliere in [`remove`].
-pub fn configure(api: &Api, ifname: &str, conf: &WgConf, private: &Key) -> Result<Vec<String>, String> {
+/// Esito di [`configure`]: endpoint con una rotta dedicata (da togliere in [`remove`]) e reti
+/// del `.conf` non instradate perché coincidono con la rete locale.
+pub struct Configured {
+    pub endpoint_routes: Vec<String>,
+    pub skipped: Vec<IpAddrMask>,
+}
+
+/// Indirizzi, chiave, peer, rotte (gli AllowedIPs, meno quelli dentro la LAN) e DNS (vedi `dns.rs`).
+/// `local` sono le sottoreti locali lette prima di creare l'interfaccia.
+pub fn configure(api: &Api, ifname: &str, conf: &WgConf, private: &Key, local: &[IpAddrMask]) -> Result<Configured, String> {
     let peers = peers(conf)?;
     let config = InterfaceConfiguration {
         name: ifname.to_owned(),
@@ -77,14 +84,14 @@ pub fn configure(api: &Api, ifname: &str, conf: &WgConf, private: &Key) -> Resul
         fwmark: None,
     };
     api.configure_interface(&config).map_err(|e| format!("configurazione: {e}"))?;
-    let (routing, endpoint_routes) = super::routing::routing_peers(&peers);
+    let allowed: Vec<IpAddrMask> = peers.iter().flat_map(|p| p.allowed_ips.iter().cloned()).collect();
+    let skipped = super::lan::overlapping(&allowed, local);
+    let (routing, endpoint_routes) = super::routing::routing_peers(&peers, &skipped);
     api.configure_peer_routing(&routing).map_err(|e| format!("rotte: {e}"))?;
-    let iface = &conf.interface;
-    if !iface.dns_servers.is_empty() {
-        let search: Vec<&str> = iface.dns_search.iter().map(String::as_str).collect();
-        api.configure_dns(&iface.dns_servers, &search).map_err(|e| format!("DNS: {e}"))?;
-    }
-    Ok(endpoint_routes)
+    let routed: Vec<IpAddrMask> = routing.iter().flat_map(|p| p.allowed_ips.iter().cloned()).collect();
+    let plan = super::dns::plan(&conf.interface.dns_servers, &routed);
+    super::dns::apply(api, ifname, &plan, &conf.interface.dns_search)?;
+    Ok(Configured { endpoint_routes, skipped })
 }
 
 pub fn read(api: &Api) -> Result<Host, String> {

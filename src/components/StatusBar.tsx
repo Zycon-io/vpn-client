@@ -16,6 +16,9 @@ export default function StatusBar({ state }: { state: VpnSnapshot }) {
         <strong>{t(`status.${state.phase}`)}</strong>
         {name && up && <span> — {name}</span>}
         {state.phase === 'waiting' && <span className="hint block">{t('status.waiting_hint')}</span>}
+        {up && state.skipped_routes.map((network) => (
+          <span key={network} className="status-lan block">{t('status.lan_overlap', { network })}</span>
+        ))}
       </div>
       {up && (
         <div className="status-meta">

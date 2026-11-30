@@ -15,10 +15,10 @@
       {
         "label": "main",
         "title": "Zycon VPN",
-        "width": 980,
-        "height": 720,
-        "minWidth": 720,
-        "minHeight": 560,
+        "width": 320,
+        "height": 568,
+        "resizable": false,
+        "maximizable": false,
         "center": true
       }
     ],

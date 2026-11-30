@@ -1,15 +1,34 @@
 //! Attrezzi per il test del tunnel: namespace di rete del «server», comandi, servizio.
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
+
+fn spawn_failed(cmd: &str, e: std::io::Error) -> ! {
+    panic!("{cmd} non eseguibile ({e}): servono iproute2, wireguard-tools, util-linux")
+}
 
 /// Esegue un comando e ne restituisce lo stdout; in caso d'errore il test si ferma.
 pub fn run(cmd: &str, args: &[&str]) -> String {
-    let out = Command::new(cmd)
+    let out = Command::new(cmd).args(args).output().unwrap_or_else(|e| spawn_failed(cmd, e));
+    checked(cmd, args, out)
+}
+
+/// Come [`run`], con `input` sullo stdin (una pipe: le chiavi non passano da file né da argomenti).
+pub fn run_with_stdin(cmd: &str, args: &[&str], input: &str) -> String {
+    let mut child = Command::new(cmd)
         .args(args)
-        .output()
-        .unwrap_or_else(|e| panic!("{cmd} non eseguibile ({e}): servono iproute2, wireguard-tools, util-linux"));
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap_or_else(|e| spawn_failed(cmd, e));
+    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    checked(cmd, args, child.wait_with_output().unwrap())
+}
+
+fn checked(cmd: &str, args: &[&str], out: Output) -> String {
     assert!(
         out.status.success(),
         "{cmd} {args:?} fallito: {}",
@@ -54,9 +73,18 @@ impl ServerNs {
 
     /// Esegue `cmd` dentro il namespace del server.
     pub fn run(&self, cmd: &str, args: &[&str]) -> String {
+        run("nsenter", &self.nsenter_args(cmd, args))
+    }
+
+    /// Come [`ServerNs::run`], con `input` sullo stdin.
+    pub fn run_with_stdin(&self, cmd: &str, args: &[&str], input: &str) -> String {
+        run_with_stdin("nsenter", &self.nsenter_args(cmd, args), input)
+    }
+
+    fn nsenter_args<'a>(&'a self, cmd: &'a str, args: &[&'a str]) -> Vec<&'a str> {
         let mut full = vec!["--target", self.pid.as_str(), "--net", "--", cmd];
         full.extend_from_slice(args);
-        run("nsenter", &full)
+        full
     }
 }
 

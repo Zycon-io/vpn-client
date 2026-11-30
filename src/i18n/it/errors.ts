@@ -52,6 +52,8 @@ export default {
   key_invalid: 'La chiave del dispositivo non ha un formato valido.',
   key_in_use: 'Questa chiave appartiene già a un altro utente: rigenera la chiave del dispositivo (revocalo e configuralo di nuovo).',
   key_already_in_project: 'Questo dispositivo ha già una connessione in questo progetto: usa quella.',
+  connection_missing: 'La connessione di questo PC non risulta nel progetto. Riprova fra qualche secondo.',
+  connection_disabled: 'La connessione di questo PC è disattivata nel pannello: chiedi all’amministratore di riattivarla.',
   revoke_incomplete: 'Revoca non completata su tutti i server VPN. Riprova: l’operazione si può ripetere.',
   internal: 'Errore imprevisto.',
   unknown: 'Errore sconosciuto.',

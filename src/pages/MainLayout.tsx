@@ -7,7 +7,6 @@ import ErrorNotice from '../components/ErrorNotice'
 import ServiceBanner from '../components/ServiceBanner'
 import StatusBar from '../components/StatusBar'
 import { useVpnState } from '../hooks/useVpnState'
-import ConnectionsPage from './ConnectionsPage'
 import DevicesPage from './DevicesPage'
 import ProjectsPage from './ProjectsPage'
 import SettingsPage from './settings/SettingsPage'
@@ -43,8 +42,7 @@ export default function MainLayout({ serverUrl, onServerChange }: Props) {
         {vpn.phase === 'service_unavailable' && vpn.error && <ErrorNotice error={vpn.error} />}
         <ServiceBanner phase={vpn.phase} />
         <Routes>
-          <Route path="/" element={<ProjectsPage />} />
-          <Route path="/projects/:projectId" element={<ConnectionsPage vpn={vpn} />} />
+          <Route path="/" element={<ProjectsPage vpn={vpn} />} />
           <Route path="/devices" element={<DevicesPage />} />
           <Route path="/settings" element={<SettingsPage serverUrl={serverUrl} onServerChange={onServerChange} />} />
         </Routes>

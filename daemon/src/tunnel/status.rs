@@ -32,6 +32,7 @@ pub fn from_host(host: &Host, interface: &str, connection_id: u64) -> TunnelStat
         rx_bytes: rx,
         tx_bytes: tx,
         endpoint,
+        skipped_routes: Vec::new(),
     }
 }
 
