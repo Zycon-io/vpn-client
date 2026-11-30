@@ -4,6 +4,7 @@ import { api } from '../../api/commands'
 import { toAppError } from '../../api/errors'
 import type { AppError, AppInfo, UpdateInfo } from '../../api/types'
 import ErrorNotice from '../../components/ErrorNotice'
+import UpdateProgressBar from './UpdateProgressBar'
 
 /** Versione e aggiornamenti firmati (verifica della firma nel lato Rust). */
 export default function UpdatesSection() {
@@ -44,6 +45,7 @@ export default function UpdatesSection() {
       <p role="status" className="hint">
         {update && (update.available ? t('settings.available', { version: update.version }) : t('settings.up_to_date'))}
       </p>
+      {state === 'installing' && <UpdateProgressBar />}
       {error && <ErrorNotice error={error} />}
     </section>
   )

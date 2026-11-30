@@ -5,6 +5,8 @@ mod api;
 mod auth;
 mod commands;
 mod core;
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod device;
 mod diagnostics;
 mod error;
@@ -54,6 +56,14 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     core.diag.log(format!("avvio {} su {}", app.package_info().version, std::env::consts::OS));
     if let Some(why) = keyring_problem {
         core.diag.log(format!("portachiavi non disponibile, token solo in memoria: {why}"));
+    }
+    #[cfg(target_os = "linux")]
+    if let (Some(img), Ok(dir)) = (std::env::var_os("APPIMAGE"), app.path().data_dir()) {
+        match desktop_entry::register(&dir, std::path::Path::new(&img)) {
+            Ok(true) => core.diag.log("app registrata nel menu (AppImage)"),
+            Ok(false) => {}
+            Err(e) => core.diag.log(format!("registrazione nel menu non riuscita: {e}")),
+        }
     }
     app.manage(core.clone());
     match tray::create(app.handle(), &core) {

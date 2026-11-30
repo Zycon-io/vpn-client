@@ -9,9 +9,7 @@ import LoginError from './LoginError'
 import OAuthButtons from './OAuthButtons'
 import OtpStep from './OtpStep'
 import ServerPicker from './ServerPicker'
-
-/** «Cambia server», «Password dimenticata?» e «Registrati» nascosti per ora: si riaccendono qui. */
-const MOSTRA_SERVER_E_ACCOUNT = false
+import { LINK_ACCOUNT, SCELTA_SERVER } from '../../visibility'
 
 interface Props {
   serverUrl: string
@@ -66,12 +64,12 @@ export default function LoginPage({ serverUrl, onServerChange, onDone, reason, k
           {step === 'credentials' ? (
             <>
               <p className="subtitle">{t('auth.subtitle')}</p>
-              {MOSTRA_SERVER_E_ACCOUNT && <ServerPicker serverUrl={serverUrl} onChange={onServerChange} />}
+              {SCELTA_SERVER && <ServerPicker serverUrl={serverUrl} onChange={onServerChange} />}
               {error && <LoginError error={error} waitLeft={waitLeft} busy={busy} onRetry={() => void run(api.retryLogin)} />}
               <CredentialsForm busy={busy} locked={locked} onSubmit={(u, p) => void run(() => api.login(u, p))} />
               <OAuthButtons disabled={busy || locked} waiting={oauth} onStart={startOauth}
                 onCancel={() => void api.cancelAuth()} />
-              {MOSTRA_SERVER_E_ACCOUNT && (
+              {LINK_ACCOUNT && (
                 <div className="row links">
                   <button type="button" className="btn btn-link" onClick={() => open('password_reset')}>{t('auth.forgot')}</button>
                   <button type="button" className="btn btn-link" onClick={() => open('signup')}>{t('auth.signup')}</button>

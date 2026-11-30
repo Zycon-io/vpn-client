@@ -1,11 +1,10 @@
-//! Versione, diagnostica copiabile, aggiornamenti firmati.
+//! Versione e diagnostica copiabile (gli aggiornamenti sono in `update.rs`).
 
 use std::sync::Arc;
 
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
-use tauri_plugin_updater::UpdaterExt;
 
 use crate::core::AppCore;
 use crate::diagnostics::short_key;
@@ -18,17 +17,6 @@ pub struct AppInfo {
     pub version: String,
     pub os: String,
     pub arch: String,
-}
-
-#[derive(Serialize)]
-pub struct UpdateInfo {
-    pub available: bool,
-    pub version: Option<String>,
-    pub notes: Option<String>,
-}
-
-fn update_err(e: impl std::fmt::Display) -> AppError {
-    AppError::new(codes::UPDATE_FAILED).with_detail(e.to_string())
 }
 
 #[tauri::command]
@@ -90,23 +78,4 @@ pub async fn diagnostics_report(app: AppHandle, core: Core<'_>) -> AppResult<Str
 pub async fn diagnostics_copy(app: AppHandle, core: Core<'_>) -> AppResult<()> {
     let text = report(&app, &core).await;
     app.clipboard().write_text(text).map_err(|e| AppError::new(codes::INTERNAL).with_detail(e.to_string()))
-}
-
-#[tauri::command]
-pub async fn update_check(app: AppHandle) -> AppResult<UpdateInfo> {
-    let update = app.updater().map_err(update_err)?.check().await.map_err(update_err)?;
-    Ok(match update {
-        Some(u) => UpdateInfo { available: true, version: Some(u.version.clone()), notes: u.body.clone() },
-        None => UpdateInfo { available: false, version: None, notes: None },
-    })
-}
-
-/// Scarica, verifica la firma (chiave pubblica in `tauri.conf.json`), installa e riavvia.
-#[tauri::command]
-pub async fn update_install(app: AppHandle, core: Core<'_>) -> AppResult<()> {
-    let update = app.updater().map_err(update_err)?.check().await.map_err(update_err)?
-        .ok_or_else(|| AppError::new(codes::UPDATE_FAILED).with_detail("nessun aggiornamento"))?;
-    core.diag.log(format!("installazione aggiornamento {}", update.version));
-    update.download_and_install(|_, _| {}, || {}).await.map_err(update_err)?;
-    app.restart()
 }

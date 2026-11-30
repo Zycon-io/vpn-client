@@ -128,6 +128,11 @@ export interface AppInfo {
   arch: string
 }
 
+export interface UpdateProgress {
+  downloaded: number
+  total: number | null
+}
+
 export interface UpdateInfo {
   available: boolean
   version: string | null

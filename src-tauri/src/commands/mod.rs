@@ -3,6 +3,7 @@
 //! uno per uno: niente plugin raggiungibili dalla UI oltre agli eventi.
 
 pub mod app;
+pub mod update;
 pub mod auth;
 pub mod data;
 pub mod pages;
@@ -56,8 +57,8 @@ macro_rules! command_handler {
             $crate::commands::app::app_info,
             $crate::commands::app::diagnostics_report,
             $crate::commands::app::diagnostics_copy,
-            $crate::commands::app::update_check,
-            $crate::commands::app::update_install,
+            $crate::commands::update::update_check,
+            $crate::commands::update::update_install,
             $crate::commands::service::service_status,
             $crate::commands::service::service_install,
             $crate::commands::service::service_uninstall,

@@ -1,6 +1,6 @@
 // Eventi dal lato Rust (vedi src-tauri/src/events.rs).
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { AppError, VpnSnapshot } from './types'
+import type { AppError, UpdateProgress, VpnSnapshot } from './types'
 
 type Handler<T> = (payload: T) => void
 
@@ -22,3 +22,4 @@ function subscribe<T>(name: string, handler: Handler<T>): () => void {
 export const onVpnState = (h: Handler<VpnSnapshot>) => subscribe('vpn-state', h)
 export const onSessionExpired = (h: Handler<AppError>) => subscribe('session-expired', h)
 export const onVpnError = (h: Handler<AppError>) => subscribe('vpn-error', h)
+export const onUpdateProgress = (h: Handler<UpdateProgress>) => subscribe('update-progress', h)
